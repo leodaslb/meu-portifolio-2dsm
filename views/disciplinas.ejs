@@ -1,0 +1,10 @@
+<%- include('partials/header', {titulo: 'Disciplinas'}) %>
+    <div class="card">
+        <h1>Disciplinas Cursadas</h1>
+    <ul><% disciplinas.forEach(d =>{ %>
+        <li><%= d %>    </li>
+    <% }) %>
+    </ul>
+    </div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,21 @@
+<%- include('partials/header', {titulo: 'Projetos'}) %>
+    
+
+    <div class="card-container">
+        <% projetos.forEach(p => { %>       
+        
+            <div class="card"> 
+            <h1> <%= p.tituloProjeto %>   </h1>
+            <p> <%= p.descricao%>  </p>
+            <a href="<%= p.link %>"> Ver GitHub</a>    
+            </div><br>
+        
+
+        <% }) %>
+            
+
+        
+        </div>
+    </div>
+
+<%- include('partials/footer') %>

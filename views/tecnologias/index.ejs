@@ -1,0 +1,30 @@
+<%- include('../partials/header', {titulo: 'Sobre'}) %>
+<div class="card-container">
+    <div class="card">
+        <h1><%= titulo %></h1>
+        <a href="/tecnologias/nova"> Adicionar Nova tecnologia</a>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Tipo</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <% listaTecnologias.forEach(tech => { %>
+                    <tr>
+                        <td style="padding: 8px; border: 1px solid #ddd;"><%= tech.nome %></td>
+                        <td style="padding: 8px; border: 1px solid #ddd;"><%= tech.tipo %></td>
+                        <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">
+                            <a href="/tecnologias/editar/<%= tech.id %>">Editar</a> |
+                            <a href="/tecnologias/deletar/<%= tech.id %>" onclick="return confirm('Tem certeza que deseja excluir?');">Excluir</a>
+                        </td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    </div>
+</div>
+<%- include('../partials/footer') %>
