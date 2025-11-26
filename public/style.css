@@ -1,8 +1,8 @@
-/* --- Variáveis de Cor e Configurações Globais --- */
+
 :root {
     --cor-primaria: #00bcd4; /* Um azul ciano vibrante */
-    --cor-fundo: #1a1a1a;
-    --cor-container: #2c2c2c;
+    --cor-fundo: #c9c8c8;
+    --cor-container: #1f1f20;
     --cor-texto: #e0e0e0;
     --cor-texto-claro: #a0a0a0;
     --sombra-suave: 0 4px 8px rgba(0, 0, 0, 0.2);

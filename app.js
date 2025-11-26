@@ -1,5 +1,6 @@
 const express = require('express')
 const   app = express()
+const db = require('./db')
 
 app.use(express.static('public'))
 
@@ -11,15 +12,6 @@ app.use(express.urlencoded({ extended: true }));
 
 
 
-let tecnologias = [
-    {id: 1, nome:'Html 5', tipo: 'Frontend'},
-    {id: 2, nome:'CSS 3', tipo: 'Frontend'},
-    {id: 3, nome:'Javascript', tipo: 'Frontend'},
-    {id: 4, nome:'Node', tipo: 'Backend'},
-
-]
-let idInicio = 5
-
 const sobre = {
     nomeCompleto: 'Leonardo da Silva Lopes Bezerra',
     curso: 'Desenvolvimento de software Multiplataforma',
@@ -27,9 +19,6 @@ const sobre = {
     inicio: '2025',
 }
 
-const disciplinas = ['Lógica e algoritimos', 'Banco de dados Relacional', 'Engenharia de Software',
-     'Desenvolvimento Web I','Sistemas Operacionais','Estrutura de dados','Tecnicas de Programação',
-      'Matematica para Computação','Desenvolvimento Web II']
 
 const projetos = [{tituloProjeto: 'Plataforma de Análise de dados de Exportação e Importação do estado de SP', 
     descricao: `Projeto do primeiro Semestre do curso de DSM, uma plataforma que analisa dados de exportação dos ultimos 10 anos, do estado de SP
@@ -57,9 +46,11 @@ app.get('/sobre',(req,res) => {
 
 })
 
-app.get('/disciplinas',(req,res) => {
+app.get('/disciplinas',async (req,res) => {
+    const [disciplinasBD] = await db.query('SELECT nome as saida from disciplinas ');
+   
     res.render("disciplinas",{
-        disciplinas: disciplinas
+        disciplinas: disciplinasBD
     })
 
 })
@@ -79,66 +70,88 @@ app.get('/contato',(req,res) => {
 
 })
 
-app.get('/dashboard',(req,res) => {
-    res.render("dashboard",{
-        totalDisciplinas : disciplinas.length,
-        totalProjetos: projetos.length,
-        totalTecs: tecnologias.length
-    })
+app.get('/dashboard', async (req,res) => {
+    // Busca a contagem de tecnologias no banco
+    const [resultadoTec] = await db.query('SELECT COUNT(*) as total FROM tecnologias');
+    const totalTecs = resultadoTec[0].total;
+    const [resultadoDisc] = await db.query('SELECT COUNT(*) as total FROM disciplinas')
+    const totalDisc = resultadoDisc[0].total
 
+    res.render("dashboard",{
+        totalDisciplinas : totalDisc, 
+        totalProjetos: projetos.length,    
+        totalTecs: totalTecs
+    })
 })
 
 // Mostrar tecs
-app.get('/tecnologias', (req,res)=> {
-    res.render("tecnologias/index",{
-    titulo: "Gerenciar Tecnologias",
-    listaTecnologias: tecnologias
-
-    })
+app.get('/tecnologias', async (req,res)=> {
+    try {
+        const [linhas] = await db.query('SELECT * FROM tecnologias');
+        
+        res.render("tecnologias/index",{
+            titulo: "Gerenciar Tecnologias",
+            listaTecnologias: linhas 
+        })
+    } catch (erro) {
+        console.log(erro);
+        res.send("Erro ao buscar dados");
+    }
 })
-//mostrar formulario para adicionar tech
+
+// 2. FORMULÁRIO DE CRIAÇÃO
 app.get('/tecnologias/nova', (req,res)=> {
     res.render("tecnologias/form",{
-    titulo: "Adicionar Tecnologia",
-    tech: null
-
+        titulo: "Adicionar Tecnologia",
+        tech: null
     })
 })
 
-//recebe os dados do formulario
-app.post('/tecnologias/nova', (req,res)=> {
-    const {nome, tipo}= req.body //pega a tec que vc quer adicionar
-    tecnologias.push({id: idInicio++,nome, tipo}) //adiciona a lista
-    res.redirect('/tecnologias')
+// 3. SALVAR NOVO
+app.post('/tecnologias/nova', async (req,res)=> {
+    const {nome, tipo} = req.body;
+    
+   
+    await db.query('INSERT INTO tecnologias (nome, tipo) VALUES (?, ?)', [nome, tipo]);
+    
+    res.redirect('/tecnologias');
 })
 
-//trazer o formulario ja preenchido para editar
-app.get('/tecnologias/editar/:id', (req,res) => {
-    const id = parseInt(req.params.id) // pega o id que queremos mudar
-    const tech = tecnologias.find(t => t.id === id) 
 
-    res.render('tecnologias/form', {
-        titulo: "Editar Tecnologia",
-        tech: tech
-    })
-})
-
-//receber o formulario com os novos valores para aquele item
-app.post('/tecnologias/editar/:id', (req, res) => {
-    const id = parseInt(req.params.id);
-    const { nome, tipo } = req.body;
-    const index = tecnologias.findIndex(t => t.id === id);
-
-    if (index !== -1) {
-        tecnologias[index] = { id, nome, tipo };
+app.get('/tecnologias/editar/:id', async (req,res) => {
+    const id = req.params.id;
+    
+    // Buscamos no banco onde o ID é igual ao passado
+    const [linhas] = await db.query('SELECT * FROM tecnologias WHERE id = ?', [id]);
+    
+    
+    if(linhas.length > 0){
+        res.render('tecnologias/form', {
+            titulo: "Editar Tecnologia",
+            tech: linhas[0] 
+        })
+    } else {
+        res.redirect('/tecnologias');
     }
+})
+
+
+app.post('/tecnologias/editar/:id', async (req, res) => {
+    const id = req.params.id;
+    const { nome, tipo } = req.body;
+
+    await db.query('UPDATE tecnologias SET nome = ?, tipo = ? WHERE id = ?', [nome, tipo, id]);
+
     res.redirect('/tecnologias');
 });
-// devolve um array q n conteha o item
-app.get('/tecnologias/deletar/:id', (req, res) => {
-    const id = parseInt(req.params.id);
-    // Cria um novo array sem o item que corresponde ao ID
-    tecnologias = tecnologias.filter(t => t.id !== id);
+
+
+app.get('/tecnologias/deletar/:id', async (req, res) => {
+    const id = req.params.id;
+
+    await db.query('DELETE FROM tecnologias WHERE id = ?', [id]);
+
     res.redirect('/tecnologias');
 });
-app.listen(3010,() =>{console.log('App rodando')})
+
+app.listen(3010,() =>{console.log('App rodando com MySQL')})
